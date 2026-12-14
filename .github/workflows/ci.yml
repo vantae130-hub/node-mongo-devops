@@ -1,0 +1,35 @@
+# Continuous Integration: checks every push and every pull request into main.
+name: CI
+
+on:
+  push:                     # any branch
+  pull_request:
+    branches: [main]
+
+permissions:
+  contents: read            # the workflow only needs to read the code
+
+jobs:
+  build-and-test:
+    runs-on: ubuntu-latest  # fresh Linux machine provided by GitHub
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v7
+
+      - name: Set up Node.js 20
+        uses: actions/setup-node@v7
+        with:
+          node-version: 20
+          cache: npm        # reuse downloaded packages between runs
+
+      - name: Install dependencies
+        run: npm ci         # exact versions from package-lock.json
+
+      - name: Build (syntax check)
+        run: npm run build
+
+      - name: Run tests
+        run: npm test
+
+      - name: Build Docker image (check only, no push)
+        run: docker build -t node-mongo-app:ci .

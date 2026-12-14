@@ -1,0 +1,10 @@
+# Files that must not be sent to the Docker build
+node_modules
+coverage
+test
+.git
+.github
+.env
+*.log
+README.md
+docker-compose.yml
