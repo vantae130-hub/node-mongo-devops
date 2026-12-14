@@ -13,7 +13,7 @@ function createApp({ Note, isDbConnected }) {
   // Home page: lists the notes and has a form to add one.
   app.get('/', async (req, res) => {
     const notes = await Note.find();
-    const items = notes.map((n) => `<li>${escapeHtml(n.text)}</li>`).join('');
+    const items = notes.map((n) => `<li>${escapeHtml(n.text)} <button data-id="${escapeHtml(n._id)}">Delete</button></li>`).join('');
     res.send(`<!doctype html>
 <html lang="en"><head><meta charset="utf-8"><title>Notes App</title>
 <style>body{font-family:sans-serif;max-width:640px;margin:40px auto}li{margin:8px 0}</style></head>
@@ -29,6 +29,12 @@ function createApp({ Note, isDbConnected }) {
         body: JSON.stringify({ text: document.getElementById('t').value }) });
       location.reload();
     };
+    document.querySelectorAll('button[data-id]').forEach((b) => {
+      b.onclick = async () => {
+        await fetch('/notes/' + b.dataset.id, { method: 'DELETE' });
+        location.reload();
+      };
+    });
   </script>
 </body></html>`);
   });
@@ -43,6 +49,16 @@ function createApp({ Note, isDbConnected }) {
       return res.status(400).json({ error: 'text must be 1 to 200 characters' });
     }
     res.status(201).json(await Note.create({ text }));
+  });
+
+  // Delete one note. A MongoDB id is always 24 hex characters.
+  app.delete('/notes/:id', async (req, res) => {
+    if (!/^[0-9a-f]{24}$/i.test(req.params.id)) {
+      return res.status(400).json({ error: 'invalid note id' });
+    }
+    const deleted = await Note.findByIdAndDelete(req.params.id);
+    if (!deleted) return res.status(404).json({ error: 'note not found' });
+    res.status(204).end();
   });
 
   // Health check: 200 when the database is connected, otherwise 503.

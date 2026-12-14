@@ -7,9 +7,13 @@ function fakeNote() {
   return {
     find: async () => notes,
     create: async ({ text }) => {
-      const note = { _id: String(notes.length + 1), text };
+      const note = { _id: String(notes.length + 1).padStart(24, '0'), text };
       notes.push(note);
       return note;
+    },
+    findByIdAndDelete: async (id) => {
+      const i = notes.findIndex((n) => n._id === id);
+      return i === -1 ? null : notes.splice(i, 1)[0];
     },
   };
 }
@@ -48,4 +52,15 @@ test('GET / shows notes and escapes HTML', async () => {
   const res = await request(app).get('/');
   expect(res.text).toContain('Notes App');
   expect(res.text).not.toContain('<script>x');
+});
+
+test('DELETE /notes/:id removes the note', async () => {
+  const { body } = await request(app).post('/notes').send({ text: 'Delete me' });
+  expect((await request(app).delete(`/notes/${body._id}`)).status).toBe(204);
+  expect((await request(app).get('/notes')).body).toEqual([]);
+});
+
+test('DELETE /notes/:id handles unknown and invalid ids', async () => {
+  expect((await request(app).delete(`/notes/${'f'.repeat(24)}`)).status).toBe(404);
+  expect((await request(app).delete('/notes/abc')).status).toBe(400);
 });
