@@ -15,6 +15,7 @@ Open http://localhost:3000
 | `GET /` | Web page listing notes |
 | `GET /notes` | Notes as JSON |
 | `POST /notes` | Add a note, body `{"text": "..."}` |
+| `DELETE /notes/:id` | Delete a note |
 | `GET /health` | 200 if MongoDB is connected, else 503 |
 
 `docker compose down` keeps the data. `docker compose down -v` deletes it.
